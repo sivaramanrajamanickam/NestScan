@@ -172,8 +172,8 @@ fun EditorScreen(vm: AppViewModel, route: Route.Editor) {
                 b.asImageBitmap(), null, contentScale = ContentScale.Fit,
                 modifier = Modifier.shadow(10.dp, RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)),
             )
-            AnimatedVisibility(rendering, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopEnd)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp, modifier = Modifier.padding(6.dp)) {
+            if (rendering) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
                     CircularProgressIndicator(Modifier.padding(8.dp).size(20.dp), strokeWidth = 2.5.dp)
                 }
             }
