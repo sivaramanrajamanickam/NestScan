@@ -14,7 +14,7 @@ data class PageParams(
     val rotation: Int = 0,
     /** Extra fine rotation in degrees (deskew). */
     val skew: Double = 0.0,
-    val flatten: Boolean = true,
+    val flatten: Boolean = false,
     val filter: Filter = Filter.AUTO,
     val adjust: Adjust = Adjust(),
     val fill: FillMode = FillMode.SMART,

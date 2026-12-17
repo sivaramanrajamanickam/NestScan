@@ -221,7 +221,7 @@ fun EditorScreen(vm: AppViewModel, route: Route.Editor) {
         AlertDialog(
             onDismissRequest = { applyAllDialog = false },
             title = { Text("Apply to all pages?") },
-            text = { Text("Use this page's filter, adjustments, fixes and handwriting settings on every page. Crops, rotation and highlights stay as they are.") },
+            text = { Text("Use this page's filter, adjustments, background fill and handwriting settings on every page. Fold correction, crops, rotation and highlights stay per page.") },
             confirmButton = {
                 TextButton(onClick = {
                     applyAllDialog = false
@@ -231,7 +231,7 @@ fun EditorScreen(vm: AppViewModel, route: Route.Editor) {
                         vm.ns.repo.update(route.docId) { d ->
                             d.copy(pages = d.pages.map { p ->
                                 if (p.id == page.id) p else p.copy(
-                                    params = p.params.copy(filter = src.filter, adjust = src.adjust, flatten = src.flatten, fill = src.fill, fillColor = src.fillColor, tidy = src.tidy),
+                                    params = p.params.copy(filter = src.filter, adjust = src.adjust, fill = src.fill, fillColor = src.fillColor, tidy = src.tidy),
                                     rev = p.rev + 1,
                                 )
                             })
@@ -313,7 +313,7 @@ private val fillSwatches = listOf(0xFFFFFFFF, 0xFFFFFBEA, 0xFFF1F5F9, 0xFFE0F2FE
 private fun FixPanel(vm: AppViewModel, page: ScanPage, edit: ((PageParams) -> PageParams) -> Unit) {
     val p = page.params
     Column(Modifier.padding(horizontal = 20.dp)) {
-        SwitchRow("Flatten curved or folded page", "Straightens bent edges and removes fold shadows", p.flatten) { v -> edit { it.copy(flatten = v) } }
+        SwitchRow("Correct folded or curved page", "Only for this page. Straightens bent edges of a folded or curled page.", p.flatten) { v -> edit { it.copy(flatten = v) } }
         Spacer(Modifier.height(6.dp))
         Text("Outside the page", style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))

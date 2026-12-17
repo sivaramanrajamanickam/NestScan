@@ -102,7 +102,7 @@ object Json {
             outline = o.optJSONArray("outline")?.let { readPts(it) },
             rotation = o.optInt("rot"),
             skew = o.optDouble("skew", 0.0),
-            flatten = o.optBoolean("flatten", true),
+            flatten = o.optBoolean("flatten", false),
             filter = enumOr(o.optString("filter"), Filter.AUTO),
             adjust = if (adj != null && adj.length() == 4) Adjust(adj.getDouble(0), adj.getDouble(1), adj.getDouble(2), adj.getDouble(3)) else Adjust(),
             fill = enumOr(o.optString("fill"), FillMode.SMART),

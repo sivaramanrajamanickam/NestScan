@@ -51,7 +51,7 @@ fun SettingsScreen(vm: AppViewModel) {
             Section("Scanning") {
                 Toggle("Turn pages the right way up", "Reads the text to find which way is up", s.autoOrient) { v -> set.update { it.copy(autoOrient = v) } }
                 Toggle("Level tilted text", "Fixes small tilts after cropping", s.autoDeskew) { v -> set.update { it.copy(autoDeskew = v) } }
-                Toggle("Flatten curved and folded pages", null, s.flatten) { v -> set.update { it.copy(flatten = v) } }
+                Toggle("Correct folded pages on new scans", "Off: turn it on per page in Edit > Fix", s.flatten) { v -> set.update { it.copy(flatten = v) } }
                 Toggle("Auto capture", "Takes the photo when the page is held steady", s.autoCapture) { v -> set.update { it.copy(autoCapture = v) } }
                 Toggle("Shutter sound", null, s.shutterSound) { v -> set.update { it.copy(shutterSound = v) } }
                 Label("Light")

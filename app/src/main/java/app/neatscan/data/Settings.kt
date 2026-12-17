@@ -12,7 +12,8 @@ data class AppSettings(
     val defaultFilter: Filter = Filter.AUTO,
     val fill: FillMode = FillMode.SMART,
     val fillColor: Int = 0xFFFFFFFF.toInt(),
-    val flatten: Boolean = true,
+    /** Off by default: the user turns it on for the pages that need it. */
+    val flatten: Boolean = false,
     val autoOrient: Boolean = true,
     val autoDeskew: Boolean = true,
     val autoCapture: Boolean = false,
@@ -36,7 +37,7 @@ class Settings(context: Context) {
         defaultFilter = Json.enumOr(prefs.getString("filter", null), Filter.AUTO),
         fill = Json.enumOr(prefs.getString("fill", null), FillMode.SMART),
         fillColor = prefs.getInt("fillColor", 0xFFFFFFFF.toInt()),
-        flatten = prefs.getBoolean("flatten", true),
+        flatten = prefs.getBoolean("flattenV2", false),
         autoOrient = prefs.getBoolean("autoOrient", true),
         autoDeskew = prefs.getBoolean("autoDeskew", true),
         autoCapture = prefs.getBoolean("autoCapture", false),
@@ -54,7 +55,7 @@ class Settings(context: Context) {
             .putString("filter", s.defaultFilter.name)
             .putString("fill", s.fill.name)
             .putInt("fillColor", s.fillColor)
-            .putBoolean("flatten", s.flatten)
+            .putBoolean("flattenV2", s.flatten)
             .putBoolean("autoOrient", s.autoOrient)
             .putBoolean("autoDeskew", s.autoDeskew)
             .putBoolean("autoCapture", s.autoCapture)

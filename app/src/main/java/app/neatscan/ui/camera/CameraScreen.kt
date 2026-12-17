@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -140,6 +141,10 @@ private fun CameraContent(vm: AppViewModel, route: Route.Camera) {
     val settings = vm.ns.settings.value
 
     var mode by remember { mutableStateOf(route.mode) }
+    // One filter for every photo in this session (null = the mode's usual filter)
+    var sessionFilter by remember { mutableStateOf<app.neatscan.core.Filter?>(null) }
+    var showFilters by remember { mutableStateOf(false) }
+    fun withFilter(p: ScanPage) = sessionFilter?.let { f -> p.copy(params = p.params.copy(filter = f)) } ?: p
     var docId by remember { mutableStateOf(route.docId) }
     val shots = remember { mutableStateListOf<Shot>() }
     var torchMode by remember { mutableIntStateOf(settings.torchMode) }
@@ -284,7 +289,7 @@ private fun CameraContent(vm: AppViewModel, route: Route.Camera) {
             capturing = false
             if (r != null) {
                 val thumb = runCatching { ImageIo.decodeFile(vm.ns.repo.originalFile(id, r.first.id), 200) }.getOrNull()
-                shots += Shot(r.first, thumb)
+                shots += Shot(withFilter(r.first), thumb)
                 if (mode != ScanMode.BATCH) finish()
             }
         }
@@ -327,7 +332,7 @@ private fun CameraContent(vm: AppViewModel, route: Route.Camera) {
             val id = ensureDoc()
             for (u in uris) {
                 val p = vm.ns.scanner.storeUri(id, u, if (mode == ScanMode.ID_CARD) ScanMode.DOCUMENT else mode)
-                if (p != null) shots += Shot(p, runCatching { ImageIo.decodeFile(vm.ns.repo.originalFile(id, p.id), 200) }.getOrNull())
+                if (p != null) shots += Shot(withFilter(p), runCatching { ImageIo.decodeFile(vm.ns.repo.originalFile(id, p.id), 200) }.getOrNull())
             }
             vm.busy = null
             finish()
@@ -398,6 +403,10 @@ private fun CameraContent(vm: AppViewModel, route: Route.Camera) {
         ) {
             IconButton(onClick = { if (shots.isNotEmpty()) finish() else vm.back() }) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
             Spacer(Modifier.weight(1f))
+            if (mode != ScanMode.ID_CARD) {
+                TopToggle(Icons.Rounded.Palette, sessionFilter?.label ?: "Filter", showFilters || sessionFilter != null) { showFilters = !showFilters }
+                Spacer(Modifier.width(6.dp))
+            }
             TopToggle(Icons.Rounded.AutoMode, "Auto", autoCapture) { autoCapture = !autoCapture; vm.ns.settings.update { it.copy(autoCapture = autoCapture) } }
             Spacer(Modifier.width(6.dp))
             TopToggle(
@@ -416,6 +425,39 @@ private fun CameraContent(vm: AppViewModel, route: Route.Camera) {
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black).navigationBarsPadding().padding(bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (showFilters && mode != ScanMode.ID_CARD) {
+                Text(
+                    if (mode == ScanMode.BATCH) "Filter for every page in this batch" else "Filter for this scan",
+                    color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    itemsIndexed(app.neatscan.core.Filter.entries) { _, f ->
+                        val sel = sessionFilter == f
+                        Text(
+                            f.label,
+                            color = if (sel) Color.White else Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                                .background(if (sel) Color(0xFF2F5BEA) else Color.White.copy(alpha = 0.08f))
+                                .clickable {
+                                    sessionFilter = if (sel) null else f
+                                    // pages already taken in this batch follow the new choice too
+                                    for (i in shots.indices) {
+                                        val s = shots[i]
+                                        if (s.page.kind == PageKind.NORMAL) shots[i] = Shot(
+                                            s.page.copy(params = s.page.params.copy(filter = sessionFilter ?: vm.ns.scanner.defaultParams(mode, null).filter)), s.thumb,
+                                        )
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
             val modes = ScanMode.entries
             val listState = rememberLazyListState()
             LazyRow(

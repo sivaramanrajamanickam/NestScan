@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SwapVert
@@ -78,6 +79,7 @@ import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DocumentScreen(vm: AppViewModel, route: Route.Document) {
     val docs by vm.ns.repo.docs.collectAsState()
@@ -93,6 +95,7 @@ fun DocumentScreen(vm: AppViewModel, route: Route.Document) {
     var exportOpen by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirmDeletePage by remember { mutableStateOf<ScanPage?>(null) }
+    var filterAll by remember { mutableStateOf(false) }
 
     val gridState = rememberLazyGridState()
     val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
@@ -125,6 +128,9 @@ fun DocumentScreen(vm: AppViewModel, route: Route.Document) {
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
                 DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text("Same filter for all pages") }, leadingIcon = { Icon(Icons.Rounded.Palette, null) }, onClick = {
+                        menu = false; filterAll = true
+                    })
                     DropdownMenuItem(text = { Text("Reverse page order") }, leadingIcon = { Icon(Icons.Rounded.SwapVert, null) }, onClick = {
                         menu = false; pages = pages.reversed(); saveOrder()
                     })
@@ -181,6 +187,33 @@ fun DocumentScreen(vm: AppViewModel, route: Route.Document) {
         }
     }
 
+    if (filterAll) {
+        val current = pages.firstOrNull()?.params?.filter
+        AlertDialog(
+            onDismissRequest = { filterAll = false },
+            title = { Text("Filter for all pages") },
+            text = {
+                Column {
+                    Text("Every page gets this filter. Fold correction and other fixes stay as you set them on each page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        app.neatscan.core.Filter.entries.forEach { f ->
+                            androidx.compose.material3.FilterChip(f == current, {
+                                filterAll = false
+                                scope.launch {
+                                    vm.ns.repo.update(doc.id) { d ->
+                                        d.copy(pages = d.pages.map { p -> if (p.kind == app.neatscan.data.PageKind.NORMAL) p.copy(params = p.params.copy(filter = f), rev = p.rev + 1) else p })
+                                    }
+                                    vm.toast("${f.label} applied to all pages")
+                                }
+                            }, { Text(f.label) })
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { filterAll = false }) { Text("Close") } },
+        )
+    }
     if (rename) RenameDialog(doc.name, { rename = false }) { n -> scope.launch { vm.ns.repo.update(doc.id) { it.copy(name = n) } } }
     if (exportOpen) ExportSheet(vm, doc) { exportOpen = false }
     confirmDeletePage?.let { p ->
